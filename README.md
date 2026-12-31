@@ -1,24 +1,36 @@
-# Backend
+# 邻里生活 · 后端单体归档 (`backend`)
 
-Spring Boot 3.3.5 + JDK 17 + 普通 MyBatis（3.0.4，不是 MyBatis-Plus）+ MySQL + Redis，模块化单体。包结构和分层约定以 [../docs/PROJECT_STRUCTURE.md](../docs/PROJECT_STRUCTURE.md) 为准，做到哪一步以 [../docs/PROGRESS.md](../docs/PROGRESS.md) 为准，接口约定以 [../docs/API_CONTRACT.md](../docs/API_CONTRACT.md) 为准——本文件只写"怎么跑起来"，不重复那些内容。
+> 本目录为早期 Spring Boot 单体版本，仅作归档参考。当前微服务版与全栈代码维护在主仓库的 `backend-cloud/`（对应 GitHub 公开仓库 `linli-life-platform`）。
+
+技术栈：JDK 17、Spring Boot 3.3.5、MyBatis 3.0.4、MySQL 8、Redis。
+
+## 依赖服务
+
+需要运行 MySQL 8（默认库名 `life_service`，表结构由 `src/main/resources/db/migration/` 初始化）和 Redis。
+
+如果在完整工作区中使用 Docker Compose 启动依赖：
+
+```powershell
+cd ..\infra
+Copy-Item .env.example .env   # 填写数据库与 Redis 密码
+docker compose up -d mysql redis
+```
+
+## 环境变量
+
+`src/main/resources/application.yml` 中的敏感配置均通过 `${ENV_NAME:默认值}` 读取，不写入真实密钥。本地运行前至少需配置数据库连接密码（`MYSQL_PASSWORD`）。
+
+常用环境变量：
+
+- 数据库：`MYSQL_HOST`、`MYSQL_PORT`、`MYSQL_DATABASE`、`MYSQL_USERNAME`、`MYSQL_PASSWORD`
+- 缓存：`REDIS_HOST`、`REDIS_PORT`、`REDIS_PASSWORD`
+- 服务与上传：`SERVER_PORT`、`UPLOAD_DIR`、`UPLOAD_PUBLIC_PREFIX`、`UPLOAD_MAX_SIZE_MB`
 
 ## 启动
 
 ```powershell
-cd D:\Test\test\my\backend
-mvn clean spring-boot:run        # clean 不能省，见 docs/PROGRESS.md 第 4 节
+$env:MYSQL_PASSWORD = "<你的数据库密码>"
+mvn clean spring-boot:run
 ```
 
-IDEA 里直接运行 `LifeServiceApplication` 也可以，但**必须给运行配置加环境变量** `MYSQL_PASSWORD`，否则应用能起来、一连库就报错（登录接口表现为 500）。本机已经用 `setx MYSQL_PASSWORD "<你的密码>"` 设成用户级变量，改过之后要重启 IDEA 才生效。
-
-## 配置与密钥
-
-`src/main/resources/application.yml` 里所有可变项都是 `${ENV_NAME:默认值}` 形式，**仓库内不写真实口令**。MySQL 的默认值是课件示例值、和这台机器不一致，所以它只是"没设变量时会让启动失败得早一点"的占位，不是可用口令。Redis 同理。
-
-支持的环境变量：`MYSQL_HOST` `MYSQL_PORT` `MYSQL_DATABASE` `MYSQL_USERNAME` `MYSQL_PASSWORD` `REDIS_HOST` `REDIS_PORT` `REDIS_PASSWORD` `SERVER_PORT` `UPLOAD_DIR` `UPLOAD_PUBLIC_PREFIX` `UPLOAD_MAX_SIZE_MB`。
-
-## 依赖服务
-
-需要 MySQL（库名 `life_service`，表由 `src/main/resources/db/migration/` 下的脚本建）和 Redis（本机是 Memurai，配置文件在 `D:\Test\redis\memurai.conf`）。
-
-想用容器起这两个：`cd ..\infra; copy .env.example .env`（填上口令）` ; docker compose up -d mysql redis`。没有 `.env` 时 compose 会直接报错，不会用空密码启动。
+如在 IDE 中直接启动 `LifeServiceApplication`，同样需要在运行配置中注入 `MYSQL_PASSWORD` 等环境变量。
